@@ -57,3 +57,7 @@ pids
 
 # Diagnostic reports (https://nodejs.org/api/report.html)
 report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
+
+
+/Users/strykershaw/Desktop/Stryker/Final/Notebook-Final-Challenge-Template/notebook-nest/pocket-notebook-f67c4-firebase-adminsdk-fbsvc-936f4af5df.json
+/*-firebase-adminsdk-*.json
