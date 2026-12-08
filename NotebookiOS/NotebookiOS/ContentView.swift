@@ -11,7 +11,6 @@ struct ContentView: View {
     @State private var isCheckingAuth = true
     @State private var authListener: AuthStateDidChangeListenerHandle?
     @State private var showingRegistration = false
-    @State private var apiResult = ""
 
     var body: some View {
         Group {
@@ -19,15 +18,8 @@ struct ContentView: View {
             ProgressView()
         } else if isLoggedIn {
             VStack(spacing: 16) {
-                Text("You've logged in")
                 Text(Auth.auth().currentUser?.email ?? "")
-
-                Button("Test API") {
-                    Task { await testAPI() }
-                }
-                if !apiResult.isEmpty {
-                    Text(apiResult)
-                }
+                NotesView()
 
                 if !errorMessage.isEmpty {
                     Text(errorMessage)
@@ -106,39 +98,11 @@ struct ContentView: View {
         }
     }
 
-    private func testAPI() async {
-        guard let user = Auth.auth().currentUser else {
-            apiResult = "No signed-in user."
-            return
-        }
-
-        do {
-            let token = try await user.getIDToken()
-            let url = URL(string: "http://localhost:3000/authed")!
-            var request = URLRequest(url: url)
-            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-            let (data, response) = try await URLSession.shared.data(for: request)
-            guard let response = response as? HTTPURLResponse, response.statusCode == 200 else {
-                apiResult = "API request failed."
-                return
-            }
-            let result = try JSONDecoder().decode(APIResponse.self, from: data)
-            apiResult = "UID: \(result.uid)"
-        } catch {
-            apiResult = "API error: \(error.localizedDescription)"
-        }
-    }
-
-    private struct APIResponse: Decodable {
-        let uid: String
-    }
-
     private func signOut() {
         do {
             try Auth.auth().signOut()
             password = ""
             errorMessage = ""
-            apiResult = ""
             isLoggedIn = false
         } catch {
             errorMessage = "Server error. Couldn't log out."

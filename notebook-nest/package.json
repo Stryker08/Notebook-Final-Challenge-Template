@@ -8,6 +8,7 @@
   "type": "module",
   "scripts": {
     "build": "nest build",
+    "test": "npm run build && node --test test/*.test.ts",
     "deploy": "nest deploy",
     "format": "prettier --write \"src/**/*.ts\"",
     "start": "nest start",

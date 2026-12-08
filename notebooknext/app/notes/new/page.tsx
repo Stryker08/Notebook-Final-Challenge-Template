@@ -40,7 +40,11 @@ export default function NewNotePage() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-2xl flex-col gap-4 p-6">
-      <Link href="/" className="underline">Back to notes</Link>
+      <Link href="/" className="underline" onClick={() => {
+        setTitle("");
+        setContent("");
+        setError("");
+      }}>Back to notes</Link>
       <h1 className="text-2xl font-semibold">Create note</h1>
       <form onSubmit={createNote} className="flex flex-col gap-4">
         <label htmlFor="title">Title</label>
