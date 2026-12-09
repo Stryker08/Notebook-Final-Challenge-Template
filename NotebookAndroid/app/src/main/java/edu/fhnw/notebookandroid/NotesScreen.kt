@@ -9,14 +9,18 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
-import androidx.compose.material3.Button
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,6 +31,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -39,7 +48,7 @@ import org.json.JSONArray
 private data class NotePreview(val id: String, val title: String, val content: String)
 
 @Composable
-fun NotesScreen(user: FirebaseUser, modifier: Modifier = Modifier) {
+fun NotesScreen(user: FirebaseUser, modifier: Modifier = Modifier, onEditingChange: (Boolean) -> Unit) {
     val context = LocalContext.current
     var permissionGranted by remember(user.uid) {
         mutableStateOf(Build.VERSION.SDK_INT < 37 || ContextCompat.checkSelfPermission(
@@ -115,27 +124,35 @@ fun NotesScreen(user: FirebaseUser, modifier: Modifier = Modifier) {
         if (showingEditor) {
             NoteEditorScreen(user = user, noteId = selectedNoteId, onClose = {
                 showingEditor = false
+                onEditingChange(false)
                 refreshCount++
             })
             return@Column
         }
-        Text("Pocket Notebook", style = MaterialTheme.typography.headlineSmall)
-        if (permissionGranted) {
-            Button(onClick = {
-                selectedNoteId = null
-                showingEditor = true
-            }) { Text("Create note") }
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("Notes", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, color = Color(0xFF181A20))
+            if (permissionGranted) {
+                IconButton(onClick = {
+                    selectedNoteId = null
+                    showingEditor = true
+                    onEditingChange(true)
+                }, modifier = Modifier.semantics { contentDescription = "Create note" }) {
+                    Text("+", style = MaterialTheme.typography.headlineLarge, color = Color(0xFF3949DB))
+                }
+            }
         }
         when {
             permissionDenied -> Text("Local network access is needed to load notes.")
             loading -> CircularProgressIndicator()
             error.isNotEmpty() -> Text(error, color = MaterialTheme.colorScheme.error)
-            notes.isEmpty() -> Text("No notes yet")
-            else -> LazyColumn(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            notes.isEmpty() -> Text("No notes yet", color = Color(0xFF181A20))
+            else -> LazyVerticalGrid(columns = GridCells.Adaptive(150.dp), modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 items(notes, key = { it.id }) { note ->
-                    NoteCard(note.title, note.content, onClick = {
+                    NoteCard(note.id, note.title, note.content, onClick = {
                         selectedNoteId = note.id
                         showingEditor = true
+                        onEditingChange(true)
                     })
                 }
             }
@@ -144,11 +161,14 @@ fun NotesScreen(user: FirebaseUser, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun NoteCard(title: String, content: String, onClick: () -> Unit) {
-    Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+private fun NoteCard(id: String, title: String, content: String, onClick: () -> Unit) {
+    val colors = listOf(Color(0xFFCFE0FA), Color(0xFFFFF0B3), Color(0xFFD1F0D9), Color(0xFFFAD6E3), Color(0xFFE6E8ED))
+    val hash = id.toByteArray(Charsets.UTF_8).fold(5381uL) { value, byte -> value * 33uL + byte.toUByte().toULong() }
+    Card(onClick = onClick, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = colors[(hash % colors.size.toULong()).toInt()])) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(content, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color(0xFF181A20))
+            Text(content, maxLines = 3, overflow = TextOverflow.Ellipsis, color = Color(0xFF181A20))
         }
     }
 }

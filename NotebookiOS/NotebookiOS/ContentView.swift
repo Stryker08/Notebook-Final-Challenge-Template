@@ -30,54 +30,93 @@ struct ContentView: View {
                     signOut()
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Color(red: 0.94, green: 0.94, blue: 0.96).ignoresSafeArea())
+            .preferredColorScheme(.light)
         } else {
-            VStack(spacing: 16) {
-                TextField("Email", text: $email)
-                    .textContentType(.emailAddress)
-                    .keyboardType(.emailAddress)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
+            ScrollView {
+                VStack(spacing: 24) {
+                    VStack(spacing: 12) {
+                        Image(systemName: "book.closed")
+                            .font(.system(size: 30, weight: .medium))
+                            .foregroundStyle(.white)
+                            .frame(width: 68, height: 68)
+                            .background(.indigo, in: RoundedRectangle(cornerRadius: 16))
+                            .accessibilityHidden(true)
 
-                HStack {
-                    Group {
-                        if isPasswordVisible {
-                            TextField("Password", text: $password)
-                        } else {
-                            SecureField("Password", text: $password)
+                        Text("Pocket Notebook")
+                            .font(.title.bold())
+                        Text("Log in to see your notes.")
+                            .foregroundStyle(.secondary)
+                    }
+
+                    VStack(spacing: 0) {
+                        TextField("Email", text: $email)
+                            .textContentType(.emailAddress)
+                            .keyboardType(.emailAddress)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .padding(16)
+
+                        Divider().padding(.leading, 16)
+
+                        HStack {
+                            Group {
+                                if isPasswordVisible {
+                                    TextField("Password", text: $password)
+                                } else {
+                                    SecureField("Password", text: $password)
+                                }
+                            }
+                            .textContentType(.password)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+
+                            Button {
+                                isPasswordVisible.toggle()
+                            } label: {
+                                Image(systemName: isPasswordVisible ? "eye.fill" : "eye")
+                                    .foregroundStyle(.secondary)
+                            }
+                            .accessibilityLabel(isPasswordVisible ? "Hide password" : "Show password")
                         }
+                        .padding(16)
                     }
-                    .textContentType(.password)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
+                    .background(.white, in: RoundedRectangle(cornerRadius: 12))
 
-                    Button {
-                        isPasswordVisible.toggle()
-                    } label: {
-                        Image(systemName: isPasswordVisible ? "eye.fill" : "eye")
+                    if !errorMessage.isEmpty {
+                        Text(errorMessage)
+                            .foregroundStyle(.red)
                     }
-                    .accessibilityLabel(isPasswordVisible ? "Hide password" : "Show password")
-                }
 
-                if !errorMessage.isEmpty {
-                    Text(errorMessage)
-                        .foregroundStyle(.red)
-                }
+                    if isLoading {
+                        ProgressView()
+                    }
 
-                if isLoading {
-                    ProgressView()
-                }
+                    Button("Log in") {
+                        signIn()
+                    }
+                    .fontWeight(.semibold)
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 15)
+                    .background(.indigo, in: RoundedRectangle(cornerRadius: 12))
+                    .disabled(isLoading)
+                    .opacity(isLoading ? 0.6 : 1)
 
-                Button("Login") {
-                    signIn()
+                    Button("Create account") {
+                        showingRegistration = true
+                    }
+                    .foregroundStyle(.indigo)
+                    .disabled(isLoading)
                 }
-                .disabled(isLoading)
-
-                Button("Create account") {
-                    showingRegistration = true
-                }
-                .disabled(isLoading)
+                .padding(.horizontal, 20)
+                .padding(.top, 64)
+                .frame(maxWidth: 440)
+                .frame(maxWidth: .infinity)
             }
-            .padding()
+            .background(Color(red: 0.94, green: 0.94, blue: 0.96).ignoresSafeArea())
+            .preferredColorScheme(.light)
         }
         }
         .sheet(isPresented: $showingRegistration) {

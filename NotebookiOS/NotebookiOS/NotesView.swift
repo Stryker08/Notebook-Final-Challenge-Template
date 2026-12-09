@@ -21,11 +21,17 @@ struct NotesView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Pocket Notebook")
-                .font(.title)
-
-            Button("Create note") {
-                editor = EditorDestination(noteId: nil)
+            HStack {
+                Text("Notes")
+                    .font(.largeTitle.bold())
+                Spacer()
+                Button {
+                    editor = EditorDestination(noteId: nil)
+                } label: {
+                    Image(systemName: "plus")
+                        .font(.title2)
+                }
+                .accessibilityLabel("Create note")
             }
 
             if isLoading {
@@ -37,12 +43,12 @@ struct NotesView: View {
                 Text("No notes yet")
             } else {
                 ScrollView {
-                    LazyVStack(spacing: 12) {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 12)], spacing: 12) {
                         ForEach(notes) { note in
                             Button {
                                 editor = EditorDestination(noteId: note.id)
                             } label: {
-                                NoteCard(title: note.title, content: note.content)
+                                NoteCard(id: note.id, title: note.title, content: note.content)
                             }
                             .buttonStyle(.plain)
                         }
@@ -52,6 +58,8 @@ struct NotesView: View {
         }
         .padding()
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(Color(red: 0.94, green: 0.94, blue: 0.96))
+        .preferredColorScheme(.light)
         .task(id: refreshCount) { await loadNotes() }
         .sheet(item: $editor) { destination in
             NoteEditorView(noteId: destination.noteId) {
@@ -90,16 +98,30 @@ struct NotesView: View {
 }
 
 private struct NoteCard: View {
+    let id: String
     let title: String
     let content: String
+
+    private var backgroundColor: Color {
+        let colors: [Color] = [
+            Color(red: 0.81, green: 0.88, blue: 0.98),
+            Color(red: 1.0, green: 0.94, blue: 0.70),
+            Color(red: 0.82, green: 0.94, blue: 0.85),
+            Color(red: 0.98, green: 0.84, blue: 0.89),
+            Color(red: 0.90, green: 0.91, blue: 0.93),
+        ]
+        let hash = id.utf8.reduce(UInt64(5381)) { ($0 &* 33) &+ UInt64($1) }
+        return colors[Int(hash % UInt64(colors.count))]
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title).font(.headline)
             Text(content).lineLimit(3)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .foregroundStyle(.black)
+        .frame(maxWidth: .infinity, minHeight: 110, alignment: .topLeading)
         .padding()
-        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12))
+        .background(backgroundColor, in: RoundedRectangle(cornerRadius: 16))
     }
 }

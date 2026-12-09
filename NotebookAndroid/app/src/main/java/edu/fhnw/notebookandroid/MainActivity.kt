@@ -5,20 +5,31 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -29,12 +40,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.auth.FirebaseAuth
@@ -49,7 +63,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             NotebookAndroidTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+                Scaffold(modifier = Modifier.fillMaxSize(), containerColor = Color(0xFFF0F0F5)) { innerPadding ->
                     LoginScreen(modifier = Modifier.padding(innerPadding))
                 }
             }
@@ -67,11 +81,13 @@ fun LoginScreen(modifier: Modifier = Modifier) {
     var currentUser by remember { mutableStateOf<FirebaseUser?>(null) }
     var checkingAuth by remember { mutableStateOf(true) }
     var showingRegistration by remember { mutableStateOf(false) }
+    var editingNote by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf("") }
 
     DisposableEffect(auth) {
         val listener = FirebaseAuth.AuthStateListener {
             currentUser = it.currentUser
+            if (it.currentUser == null) editingNote = false
             checkingAuth = false
         }
         auth.addAuthStateListener(listener)
@@ -79,7 +95,7 @@ fun LoginScreen(modifier: Modifier = Modifier) {
     }
 
     Column(
-        modifier = modifier.fillMaxSize().padding(24.dp),
+        modifier = modifier.fillMaxSize().background(if (editingNote && currentUser != null) Color(0xFFCFE0FA) else Color(0xFFF0F0F5)).padding(24.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -88,11 +104,10 @@ fun LoginScreen(modifier: Modifier = Modifier) {
         } else if (showingRegistration) {
             RegistrationScreen(auth = auth, onReturnToLogin = { showingRegistration = false })
         } else if (currentUser != null) {
-            Text("You've logged in")
-            Text(currentUser?.email.orEmpty())
-            currentUser?.let { NotesScreen(user = it, modifier = Modifier.weight(1f)) }
-            if (errorMessage.isNotEmpty()) Text(errorMessage, color = MaterialTheme.colorScheme.error)
-            Button(onClick = {
+            if (!editingNote) Text(currentUser?.email.orEmpty(), color = Color(0xFF181A20))
+            currentUser?.let { NotesScreen(user = it, modifier = Modifier.weight(1f), onEditingChange = { editingNote = it }) }
+            if (!editingNote && errorMessage.isNotEmpty()) Text(errorMessage, color = MaterialTheme.colorScheme.error)
+            if (!editingNote) Button(onClick = {
                 try {
                     auth.signOut()
                     password = ""
@@ -102,25 +117,52 @@ fun LoginScreen(modifier: Modifier = Modifier) {
                 }
             }) { Text("Log out") }
         } else {
-            OutlinedTextField(
-                value = email, onValueChange = { email = it }, label = { Text("Email") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                singleLine = true, modifier = Modifier.fillMaxWidth()
+          Column(
+              modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+              horizontalAlignment = Alignment.CenterHorizontally
+          ) {
+            Spacer(Modifier.height(48.dp))
+            Canvas(Modifier.size(68.dp).background(Color(0xFF3949DB), RoundedCornerShape(16.dp))) {
+                val stroke = 2.5.dp.toPx()
+                drawRoundRect(Color.White, topLeft = Offset(size.width * .30f, size.height * .24f),
+                    size = Size(size.width * .40f, size.height * .52f),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(3.dp.toPx()), style = Stroke(stroke))
+                drawLine(Color.White, Offset(size.width * .40f, size.height * .25f), Offset(size.width * .40f, size.height * .75f), stroke)
+                drawLine(Color.White, Offset(size.width * .48f, size.height * .39f), Offset(size.width * .62f, size.height * .39f), stroke)
+                drawLine(Color.White, Offset(size.width * .48f, size.height * .49f), Offset(size.width * .62f, size.height * .49f), stroke)
+            }
+            Spacer(Modifier.height(12.dp))
+            Text("Pocket Notebook", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = Color(0xFF181A20))
+            Text("Log in to see your notes.", color = Color(0xFF686A75))
+            Spacer(Modifier.height(24.dp))
+            val fieldColors = TextFieldDefaults.colors(
+                focusedContainerColor = Color.White, unfocusedContainerColor = Color.White,
+                focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
+                focusedTextColor = Color(0xFF181A20), unfocusedTextColor = Color(0xFF181A20),
+                focusedPlaceholderColor = Color(0xFF686A75), unfocusedPlaceholderColor = Color(0xFF686A75)
             )
-            OutlinedTextField(
-                value = password, onValueChange = { password = it }, label = { Text("Password") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                singleLine = true, modifier = Modifier.fillMaxWidth(),
-                trailingIcon = {
-                    IconButton(onClick = { passwordVisible = !passwordVisible }) {
-                        PasswordEye(passwordVisible)
+            Card(shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+                TextField(
+                    value = email, onValueChange = { email = it }, placeholder = { Text("Email") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                    singleLine = true, modifier = Modifier.fillMaxWidth(), colors = fieldColors
+                )
+                HorizontalDivider(color = Color(0xFFE3E3E8))
+                TextField(
+                    value = password, onValueChange = { password = it }, placeholder = { Text("Password") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                    singleLine = true, modifier = Modifier.fillMaxWidth(), colors = fieldColors,
+                    trailingIcon = {
+                        IconButton(onClick = { passwordVisible = !passwordVisible }) { PasswordEye(passwordVisible) }
                     }
-                }
-            )
+                )
+            }
             if (errorMessage.isNotEmpty()) Text(errorMessage, color = MaterialTheme.colorScheme.error)
             if (isLoading) CircularProgressIndicator()
-            Button(enabled = !isLoading, onClick = {
+            Spacer(Modifier.height(24.dp))
+            Button(enabled = !isLoading, modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3949DB)), onClick = {
                 if (email.isBlank() || password.isEmpty()) {
                     errorMessage = "Email or password was incorrect."
                 } else {
@@ -137,10 +179,11 @@ fun LoginScreen(modifier: Modifier = Modifier) {
                             }
                         }
                 }
-            }) { Text("Login") }
-            Button(enabled = !isLoading, onClick = { showingRegistration = true }) {
+            }) { Text("Log in", modifier = Modifier.padding(vertical = 6.dp), fontWeight = FontWeight.SemiBold) }
+            TextButton(enabled = !isLoading, onClick = { showingRegistration = true }) {
                 Text("Create account")
             }
+          }
         }
     }
 }
@@ -148,7 +191,7 @@ fun LoginScreen(modifier: Modifier = Modifier) {
 @Composable
 private fun PasswordEye(visible: Boolean) {
     val description = if (visible) "Hide password" else "Show password"
-    val color = MaterialTheme.colorScheme.onSurface
+    val color = Color(0xFF686A75)
     Canvas(Modifier.size(24.dp).semantics { contentDescription = description }) {
         val eye = Path().apply {
             moveTo(0f, size.height / 2)

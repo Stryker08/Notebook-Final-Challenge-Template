@@ -18,6 +18,7 @@ struct NoteEditorView: View {
     @State private var isBusy = false
     @State private var errorMessage = ""
     @State private var confirmingDelete = false
+    private let editorBackground = Color(red: 0.81, green: 0.88, blue: 0.98)
 
     var body: some View {
         NavigationStack {
@@ -26,40 +27,58 @@ struct NoteEditorView: View {
                     ProgressView("Loading note...")
                 } else if canEdit {
                     TextField("Title", text: $title)
-                        .textFieldStyle(.roundedBorder)
-                    Text("Content")
+                        .font(.largeTitle.bold())
+                        .accessibilityLabel("Title")
                     TextEditor(text: $content)
-                        .frame(minHeight: 180)
-                        .overlay(RoundedRectangle(cornerRadius: 6).stroke(.gray))
+                        .font(.title3)
+                        .scrollContentBackground(.hidden)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .accessibilityLabel("Note content")
 
                     if !errorMessage.isEmpty {
                         Text(errorMessage).foregroundStyle(.red)
                     }
 
-                    Button(isBusy ? "Please wait..." : "Save") {
-                        Task { await saveNote() }
-                    }
-                    .disabled(isBusy)
-
-                    if noteId != nil {
-                        Button("Delete", role: .destructive) {
-                            confirmingDelete = true
-                        }
-                        .disabled(isBusy)
-                    }
                 } else {
                     Text(errorMessage).foregroundStyle(.red)
                 }
             }
             .padding()
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .navigationTitle(noteId == nil ? "Create note" : "Edit note")
+            .background(editorBackground.ignoresSafeArea())
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(editorBackground, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Back to notes") { dismiss() }
+                    Button {
+                        dismiss()
+                    } label: {
+                        Label("Notes", systemImage: "chevron.left")
+                    }
                         .disabled(isBusy)
                 }
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    if canEdit {
+                        Button(isBusy ? "Saving..." : "Save") {
+                            Task { await saveNote() }
+                        }
+                        .disabled(isBusy)
+
+                        if noteId != nil {
+                            Button(role: .destructive) {
+                                confirmingDelete = true
+                            } label: {
+                                Image(systemName: "trash")
+                            }
+                            .accessibilityLabel("Delete note")
+                            .tint(.red)
+                            .disabled(isBusy)
+                        }
+                    }
+                }
             }
+            .tint(.indigo)
             .interactiveDismissDisabled(isBusy)
             .confirmationDialog("Delete this note?", isPresented: $confirmingDelete, titleVisibility: .visible) {
                 Button("Delete", role: .destructive) {
@@ -68,6 +87,7 @@ struct NoteEditorView: View {
                 Button("Cancel", role: .cancel) { }
             }
         }
+        .preferredColorScheme(.light)
         .task { await loadNote() }
     }
 
